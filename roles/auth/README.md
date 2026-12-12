@@ -10,7 +10,13 @@ Google auto-registration must default to **zero access**, with an admin manually
 
 Password-based account creation and login are disabled on every application — `auth__providers` in `defaults/main.yml` is the only way in. New users still get created automatically on first OAuth sign-in (`enableSignUp: true` + each provider's `canSignUp: true`); there's just no password form to create one manually.
 
-This is enforced server-side, not just hidden in the UI — see the comment above the "Ensure OIDC applications" task in `tasks/reconcile.yml` for a real Casdoor bug this works around (`Application.IsPasswordEnabled()` ignores a signin method's "Hide password" rule; the fix is sending an explicitly empty `signinMethods` list instead).
+The settings are as strict as Casdoor 3.159.0 allows (see the comment above the "Ensure OIDC applications" task in `tasks/reconcile.yml`), but that version does not fully enforce them: Casdoor 3.159.0 only checks this when the login request says `"signinMethod": "Password"` (controllers/auth.go). A direct `/api/login` call that leaves `signinMethod` out still authenticates by password and can get an OAuth code. In practice no account can use it, because:
+
+- accounts created by Google/GitHub sign-in have no password, and Casdoor rejects an empty one;
+- password signup via `/api/signup` needs an email/SMS verification code, and no Email/SMS provider is configured;
+- an account that does get in still has no groups, so every `require_group` gate answers 403.
+
+Don't set a password on a `{{ auth__org }}` user in the Casdoor UI, and don't add an Email/SMS provider without revisiting this. Casdoor 4.x checks the password policy on every password login, whatever `signinMethod` says; upgrading also needs `initAdminPassword` instead of the default `123` bootstrap in `reconcile.yml`.
 
 To add a provider (e.g. GitHub), add its OAuth app credentials to inventory and add an entry to `auth__providers` — `tasks/reconcile.yml` picks it up on the next deploy, no bootstrap script changes needed.
 

@@ -196,9 +196,11 @@
 # but not a real method by any of the checks above, so nothing is enabled.
 #
 # Together with leaving enableSignUp true (needed for OAuth
-# auto-registration) and each provider's canSignUp above, this makes
-# Google/GitHub the only way to create or sign in to an account, enforced
-# server-side and not just hidden in the UI.
+# auto-registration) and each provider's canSignUp above, this leaves
+# Google/GitHub as the only way in through the UI. Casdoor 3.159.0 only
+# checks IsPasswordEnabled() when the request says signinMethod "Password",
+# so a hand-made /api/login call without it still authenticates by password —
+# harmless while no csos account has one (see roles/auth/README.md).
 #
 # The update path is scoped to specific columns because Application also
 # carries server-generated clientId/clientSecret that our declarative body
