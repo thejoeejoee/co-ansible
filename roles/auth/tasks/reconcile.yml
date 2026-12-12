@@ -246,7 +246,7 @@
             - "{{ auth__org }}/{{ item.group }}"
       loop:
         - { username: testadmin, group: admin, password: "Test12345!" }
-        - { username: testdemo, group: demo, password: "Test12345!" }
+        - { username: testtelemetry, group: telemetry, password: "Test12345!" }
       loop_control:
         label: "{{ item.username }}"
       no_log: true

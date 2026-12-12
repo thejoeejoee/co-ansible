@@ -36,7 +36,7 @@ Preview via RTMP:
 ffplay "rtmp://csos.josefkolar.cz:1935/SLOT?user=USER&pass=PASS"
 ```
 
-HLS preview (requires SSO login, `admin` or `production` Casdoor group):
+HLS preview (requires SSO login, `admin` or `telemetry` Casdoor group):
 ```
 https://csos.josefkolar.cz/hls/SLOT/
 ```
@@ -116,7 +116,7 @@ Secrets are structured as a `credentials` dict with keys: `stream_write`, `strea
 
 ### Access control
 
-HLS, WebRTC, Prometheus and Grafana's own login are gated by Casdoor groups. New accounts (Google or GitHub) start in **no group** and can't reach them until an admin adds them to `admin`, `production` or `demo` via the Casdoor web UI at `https://auth.csos.josefkolar.cz/`. See `roles/auth/README.md` for details.
+HLS, WebRTC, Prometheus and Grafana's own login are gated by Casdoor groups. New accounts (Google or GitHub) start in **no group** and can't reach them until an admin adds them to `admin` or `telemetry` via the Casdoor web UI at `https://auth.csos.josefkolar.cz/`. See `roles/auth/README.md` for details.
 
 The csc admin (`csc.csos.josefkolar.cz`) is different: any signed-in account gets through Caddy, and csc itself decides which events it sees — per-project and per-event access, managed on csc's **Access** page. Casdoor `admin` group members are csc superadmins. See `roles/csc/README.md`.
 

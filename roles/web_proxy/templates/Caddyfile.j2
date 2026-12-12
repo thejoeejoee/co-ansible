@@ -28,8 +28,10 @@
     }
 }
 
-(require_stream_group) {
-    import require_group {{ auth__org }}/admin,{{ auth__org }}/production
+# Monitoring + stream playback: HLS, WebRTC, Prometheus (Grafana does its own
+# OIDC login with the same groups — roles/telemetry).
+(require_telemetry_group) {
+    import require_group {{ auth__org }}/admin,{{ auth__org }}/telemetry
 }
 
 # csc admin SPA + API: any signed-in member of the organization gets
@@ -76,16 +78,16 @@ auth.{{ web_proxy__domain }} {
         reverse_proxy localhost:{{ auth__forward_auth_port | default(9999) }}
     }
 
-    # HLS / WebRTC playback — admin or production group
+    # HLS / WebRTC playback — admin or telemetry group
     handle_path /hls/* {
-        import require_stream_group
+        import require_telemetry_group
         reverse_proxy {
             to localhost:8888
             header_down Location ^/ /hls/
         }
     }
     handle_path /webrtc/* {
-        import require_stream_group
+        import require_telemetry_group
         reverse_proxy {
             to localhost:8889
             header_down Location ^/ /webrtc/
@@ -114,9 +116,9 @@ auth.{{ web_proxy__domain }} {
         file_server
     }
 
-    # Prometheus — admin only, do not strip /prometheus
+    # Prometheus — admin or telemetry group, do not strip /prometheus
     handle /prometheus/* {
-        import require_group {{ auth__org }}/admin
+        import require_telemetry_group
         reverse_proxy localhost:9090
     }
 
