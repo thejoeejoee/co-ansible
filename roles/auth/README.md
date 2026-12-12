@@ -34,7 +34,7 @@ Two deliberate exceptions to "update on every run":
 
 ## Why forward-auth talks to Casdoor over the compose network
 
-casdoor-forward-auth has a single `CASDOOR_ENDPOINT`, used both for its own server-to-server calls (token exchange, JWKS) and for the browser's login redirect. It is set to `http://casdoor:8000`, so the server-to-server calls never leave the compose network — the public `https://{{ auth__domain }}` hostname would hairpin through Caddy, and fails outright in OrbStack, where the self-signed cert is rejected and forward-auth has no skip-verify option. The login redirect it builds from that internal URL passes through Caddy on its way to the browser, and the `/_auth/*` handler in the Caddyfile rewrites its `Location` back to the public hostname.
+`CASDOOR_ENDPOINT` is the public `https://{{ auth__domain }}`, which the browser is sent to for login. `CASDOOR_INTERNAL_ENDPOINT` (forward-auth ≥ 2.2.0) is `http://casdoor:8000`, so forward-auth's own calls (token exchange, JWKS) stay on the compose network instead of going out through the public hostname and back in through Caddy. That route also fails in OrbStack, where Caddy's certificate is self-signed.
 
 ## AI Assistant widget disabled
 
@@ -67,7 +67,7 @@ All calls authenticate with a Casdoor admin **session cookie** (`/api/login` →
 
 ## Scope note
 
-This role only covers the auth backend (Casdoor + casdoor-forward-auth) and the ACL wiring for routes that already exist on `main` (HLS, WebRTC, Prometheus, Grafana, the legacy `gfx` control panel). It does not port PR #7's `/credentials` and `/demo` informational pages — those were unrelated content features bundled into that PR, not part of the auth swap.
+This role only covers the auth backend (Casdoor + casdoor-forward-auth) and the ACL wiring for routes that already exist on `main` (HLS, WebRTC, Prometheus, Grafana, the csc admin SPA + API). It does not port PR #7's `/credentials` and `/demo` informational pages — those were unrelated content features bundled into that PR, not part of the auth swap.
 
 ## Deploy
 

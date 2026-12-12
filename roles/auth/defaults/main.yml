@@ -2,7 +2,7 @@ auth__home_dir: /opt/auth
 auth__casdoor_port: 8000
 auth__forward_auth_port: 9999
 auth__casdoor_image: casbin/casdoor:3.159.0
-auth__forward_auth_image: ghcr.io/casdoor/casdoor-forward-auth:2.1.0
+auth__forward_auth_image: ghcr.io/casdoor/casdoor-forward-auth:2.3.0
 
 # How long a sign-in lasts. Groups are read at login and frozen in the
 # session cookie for this long — after changing a user's groups in Casdoor
