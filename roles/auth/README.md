@@ -48,7 +48,7 @@ The logo (`files/logo.svg`, an orienteering control flag with a play button) and
 
 ## Does Casdoor send email?
 
-Yes — via a `Provider` of category `Email` (SMTP), used for signup email verification, forgot-password codes, and invitation/notification emails. **None is configured here.** Since password-based signup is disabled, the email-verification and forgot-password flows aren't reachable anyway; Google/GitHub already verify the user's email themselves. If a future feature needs Casdoor-sent email (e.g. admin notifications when a new zero-group user signs up), add an `auth__providers` entry with `category: Email` and real SMTP credentials — `tasks/reconcile.yml`'s provider loop only assumes `category: OAuth` today and would need a small adjustment to branch on provider category.
+Yes — via a `Provider` of category `Email` (SMTP), used for signup email verification, forgot-password codes, and invitation/notification emails. **None is configured here.** Since password-based signup is disabled, the email-verification and forgot-password flows aren't reachable anyway; Google/GitHub already verify the user's email themselves. If a future feature needs Casdoor-sent email (e.g. admin notifications when a new zero-group user signs up), add an `auth__providers` entry with `category: Email` and real SMTP credentials — `tasks/reconcile.yml`'s provider loop only assumes `category: OAuth` today and would need a small adjustment to branch on provider category. csc (stream control) keys access on the e-mail Casdoor forwards: with an Email provider, users can change their address through Casdoor's verified reset flow, which proves they own the new one — re-check co-stream-control ADR-056 before adding one.
 
 ## Prerequisites
 

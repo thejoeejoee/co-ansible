@@ -200,7 +200,7 @@ than an auth error. The API already returns these routes with
 The API runs with `CSC_PROXY_AUTH_ENABLED=true` (co-stream-control ADR-056). Caddy only checks that the caller is signed in and passes the identity on as `X-Forwarded-User` / `X-Forwarded-Email` / `X-Forwarded-Groups`; the vhost first strips any client-supplied copy of those headers. csc then authorizes per event:
 
 - members of the Casdoor group `CSC_AUTH_ADMIN_GROUP` (`{{ auth__org }}/admin`) are superadmins,
-- everyone else gets viewer / operator / manager on an event category or a single event, keyed by e-mail, managed on the admin's **Access** page (`/access`) and the event's **Setup → Access** tab,
+- everyone else gets viewer / operator / manager on a project or a single event, keyed by e-mail, managed on the admin's **Access** page (`/access`) and the event's **Setup → Access** tab,
 - a signed-in person with no grant sees an empty event list with a "no access" note.
 
 Access changes in csc apply on the next request; there is no Casdoor group to add people to and no need to sign out and in again.
