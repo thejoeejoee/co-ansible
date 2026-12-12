@@ -20,8 +20,6 @@ csos:
           # - srt://example.com:9999?streamid=publish:foo
         write:
           - { user: restream, pass: changeme }
-      csc:
-        - { user: admin, pass: changeme }
       csc_db:
         user: csc
         pass: csc

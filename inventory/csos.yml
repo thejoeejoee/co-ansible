@@ -7,5 +7,7 @@ csos:
     web_proxy__domain: csos.josefkolar.cz
 
     # Vault (csos.enc) must define:
-    #   credentials.csc:     [{ user, pass }]           - basic_auth for csc.* + api.csc.*
+    #   auth__domain, auth__cookie_domain, auth__admin_pass,
+    #   auth__forward_auth_cookie_secret (>= 32 chars),
+    #   auth__{google,github}_client_{id,secret}   - SSO (roles/auth)
     #   credentials.csc_db:  { user, pass, name }       - native PostgreSQL role

@@ -50,7 +50,7 @@ https://csos.josefkolar.cz/snapshots/SLOT.jpg
 
 ### Prerequisites
 
-Control-node toolchain (Ansible + passlib/bcrypt) is pinned in `pyproject.toml` / `uv.lock`:
+Control-node toolchain (Ansible) is pinned in `pyproject.toml` / `uv.lock`:
 
 ```shell
 uv sync                                              # creates .venv
