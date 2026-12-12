@@ -117,35 +117,12 @@ auth.{{ web_proxy__domain }} {
         reverse_proxy localhost:3000
     }
 
+    # Public site: home page, /privacy, /terms (roles/web_proxy/templates/site).
+    # Google requires all three, publicly reachable, to publish the OAuth app.
     handle {
-        header Content-Type "text/html; charset=utf-8"
-        respond <<HTML
-        <!doctype html>
-        <html lang="en">
-        <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{{ web_proxy__domain }}</title>
-            <style>
-                body { font-family: system-ui, sans-serif; max-width: 480px; margin: 4rem auto; padding: 0 1rem; color: #1a1a1a; }
-                h1 { font-size: 1.4rem; margin-bottom: 2rem; }
-                ul { list-style: none; padding: 0; }
-                li { margin: .5rem 0; }
-                a { color: #0055d4; text-decoration: none; }
-                a:hover { text-decoration: underline; }
-                small { color: #666; }
-            </style>
-        </head>
-        <body>
-            <h1>{{ web_proxy__domain }}</h1>
-            <ul>
-                <li><a href="/grafana/">Grafana</a> <small>— monitoring dashboards</small></li>
-                <li><a href="/prometheus/">Prometheus</a> <small>— metrics</small></li>
-            </ul>
-            <h2 style="font-size:1rem;margin-top:2rem;">OBS Browser Source</h2>
-        </body>
-        </html>
-        HTML
+        root * {{ web_proxy__site_dir }}
+        try_files {path} {path}.html
+        file_server
     }
 }
 

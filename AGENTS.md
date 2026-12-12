@@ -41,6 +41,7 @@ co-ansible/
 | Add monitoring targets | `roles/telemetry/tasks/main.yml` | `prometheus_scrape_configs` inline |
 | Grafana dashboards | `roles/telemetry/tasks/main.yml` | `grafana_dashboards` list with dashboard IDs |
 | Secrets/passwords | `inventory/*.yml` or `csos.enc` | Per-inventory vars, vault for prod |
+| Public home / privacy / terms pages | `roles/web_proxy/templates/site/*.html.j2` | Static, served by Caddy on the main domain; Google requires them to publish the OAuth app. Operator name + contact from `web_proxy__operator_name` / `web_proxy__contact_email` |
 | SSO / group ACLs | `roles/auth/` + `require_group` snippet in `roles/web_proxy/templates/Caddyfile.j2` | Casdoor groups (`{{ auth__org }}/admin` etc.); new users get none by default |
 | csc container / env / compose | `roles/csc/templates/{api.env,docker-compose.yml}.j2` | Prod compose stack for co-stream-control |
 | csc frontend build knobs | `roles/csc/tasks/build_{admin,gfx}_{local,remote}.yml` | Local = pnpm in the checkout; remote = node throwaway containers |

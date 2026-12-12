@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="cs">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ page_title }} · {{ web_proxy__domain }}</title>
+    <link rel="icon" href="{{ auth__favicon_url | default('') }}">
+    <style>
+        :root { --accent: #FF7A00; --text: #1a1a1a; --muted: #5c5c5c; }
+        body { font-family: system-ui, sans-serif; max-width: 680px; margin: 3rem auto; padding: 0 1.25rem; color: var(--text); line-height: 1.55; }
+        header { display: flex; align-items: center; gap: .9rem; margin-bottom: 2rem; }
+        header img { width: 48px; height: 48px; }
+        header a { color: inherit; text-decoration: none; font-weight: 600; font-size: 1.15rem; }
+        h1 { font-size: 1.5rem; margin: 0 0 1rem; }
+        h2 { font-size: 1.1rem; margin-top: 2rem; }
+        a { color: #b35600; }
+        ul { padding-left: 1.2rem; }
+        li { margin: .35rem 0; }
+        small, .muted { color: var(--muted); }
+        hr { border: 0; border-top: 1px solid #e5e5e5; margin: 2.5rem 0; }
+        footer { margin-top: 3rem; font-size: .9rem; color: var(--muted); }
+        footer a { margin-right: 1rem; }
+    </style>
+</head>
+<body>
+<header>
+    <img src="{{ auth__logo_url | default('') }}" alt="" width="48" height="48">
+    <a href="/">{{ auth__org_display_name | default('CSOS') }} · {{ web_proxy__domain }}</a>
+</header>

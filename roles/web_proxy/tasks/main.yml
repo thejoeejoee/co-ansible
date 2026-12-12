@@ -33,3 +33,6 @@
     mode: "0640"
     validate: "caddy validate --config %s --adapter caddyfile"
   notify: Restart caddy
+
+- name: Public site (home, privacy, terms)
+  ansible.builtin.include_tasks: site.yml

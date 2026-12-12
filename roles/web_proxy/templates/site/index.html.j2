@@ -1,0 +1,40 @@
+{% set page_title = 'Živé přenosy / Live production' %}
+{% include 'site/_head.html.j2' %}
+<h1>Technika živých přenosů orientačního běhu</h1>
+<p>
+    Tato služba zajišťuje techniku pro živé video přenosy ze závodů v orientačním běhu:
+    příjem a distribuci obrazu z kamer, řízení on-air grafiky (výsledky, mezičasy, mapy)
+    a monitoring celé trasy signálu. Provozuje ji {{ web_proxy__operator_name }}.
+</p>
+<p>
+    Nástroje jsou určené jen pro produkční tým. Přihlašuje se účtem Google nebo GitHub
+    a přístup musí schválit administrátor. Nový účet nemá žádná oprávnění, dokud ho
+    administrátor nepřiřadí do skupiny. O přístup lze požádat na
+    <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.
+</p>
+
+<h2>Pro produkční tým</h2>
+<ul>
+    <li><a href="https://csc.{{ web_proxy__domain }}/">Řízení grafiky (stream control)</a></li>
+    <li><a href="/grafana/">Grafana</a> <small>— monitoring</small></li>
+    <li><a href="/prometheus/">Prometheus</a> <small>— metriky</small></li>
+</ul>
+
+<hr>
+
+<h1 lang="en">Live production for orienteering broadcasts</h1>
+<div lang="en">
+<p>
+    This service runs the technical side of live video broadcasts from orienteering events:
+    ingest and distribution of camera feeds, control of on-air graphics (results, split
+    times, maps) and monitoring of the whole signal chain. It is operated by
+    {{ web_proxy__operator_name }}.
+</p>
+<p>
+    The tools are for the production team only. You sign in with a Google or GitHub account,
+    and an administrator has to approve access: a new account has no permissions until an
+    administrator adds it to a group. To ask for access, write to
+    <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.
+</p>
+</div>
+{% include 'site/_foot.html.j2' %}

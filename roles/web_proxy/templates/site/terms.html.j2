@@ -1,0 +1,30 @@
+{% set page_title = 'Podmínky použití / Terms of service' %}
+{% include 'site/_head.html.j2' %}
+<h1>Podmínky použití</h1>
+<p class="muted">Platné od {{ web_proxy__site_updated }}</p>
+<ul>
+    <li>Služba na {{ web_proxy__domain }} je interní nástroj pro tým zajišťující přenosy závodů v orientačním běhu. Provozuje ji {{ web_proxy__operator_name }}.</li>
+    <li>Přístup uděluje administrátor podle vlastního uvážení a může ho kdykoli odebrat. Na přístup není nárok.</li>
+    <li>Nástroje používejte jen k přípravě a řízení přenosů. Nesdílejte svůj přístup s dalšími lidmi a nepokoušejte se obejít přihlášení ani oprávnění.</li>
+    <li>Práva k obsahu přenosů (obraz, výsledky, mapy) mají jejich vlastníci, typicky pořadatelé závodů. Služba je jen přenáší.</li>
+    <li>Službu poskytujeme tak, jak je, bez záruky dostupnosti a bez odpovědnosti za výpadky nebo ztrátu dat.</li>
+    <li>Podmínky můžeme změnit. Aktuální znění je vždy na této stránce.</li>
+    <li>Kontakt: <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.</li>
+</ul>
+
+<hr>
+
+<div lang="en">
+<h1>Terms of service</h1>
+<p class="muted">Effective from {{ web_proxy__site_updated }}</p>
+<ul>
+    <li>The service at {{ web_proxy__domain }} is an internal tool for the team producing orienteering broadcasts. It is operated by {{ web_proxy__operator_name }}.</li>
+    <li>Access is granted at an administrator's discretion and can be revoked at any time. There is no entitlement to access.</li>
+    <li>Use the tools only to prepare and run broadcasts. Don't share your access, and don't try to get around sign-in or permissions.</li>
+    <li>Rights to broadcast content (video, results, maps) belong to their owners, usually the event organisers. The service only carries it.</li>
+    <li>The service is provided as is, with no guarantee of availability and no liability for outages or data loss.</li>
+    <li>These terms may change. The current version is always on this page.</li>
+    <li>Contact: <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.</li>
+</ul>
+</div>
+{% include 'site/_foot.html.j2' %}

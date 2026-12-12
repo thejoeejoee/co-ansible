@@ -5,6 +5,9 @@ csos:
   vars:
     ansible_user: root
     web_proxy__domain: csos.josefkolar.cz
+    # Shown on the public home / privacy / terms pages (data controller + contact)
+    web_proxy__operator_name: Josef Kolář
+    web_proxy__contact_email: co@josefkolar.cz
 
     # Vault (csos.enc) must define:
     #   auth__domain, auth__cookie_domain, auth__admin_pass,

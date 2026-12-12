@@ -27,6 +27,8 @@ csos:
 
     web_proxy__domain: csos.orb.local
     web_proxy__disable_tls: true
+    web_proxy__operator_name: CSOS dev
+    web_proxy__contact_email: dev@example.com
 
     auth__domain: auth.csos.orb.local
     auth__cookie_domain: .csos.orb.local

@@ -1,0 +1,24 @@
+- name: Check the public site's operator details are set
+  ansible.builtin.assert:
+    that:
+      - web_proxy__operator_name is defined and web_proxy__operator_name | length > 0
+      - web_proxy__contact_email is defined and '@' in web_proxy__contact_email
+    fail_msg: >-
+      Set web_proxy__operator_name and web_proxy__contact_email in inventory.
+      They appear on the public home, privacy and terms pages, which Google
+      requires before the OAuth app can be published.
+
+- name: Create public site directory
+  become: true
+  ansible.builtin.file:
+    path: "{{ web_proxy__site_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Render public site (home, privacy, terms)
+  become: true
+  ansible.builtin.template:
+    src: "site/{{ item }}.html.j2"
+    dest: "{{ web_proxy__site_dir }}/{{ item }}.html"
+    mode: "0644"
+  loop: [index, privacy, terms]
