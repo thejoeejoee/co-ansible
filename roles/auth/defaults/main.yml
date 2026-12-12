@@ -20,7 +20,7 @@ auth__ai_assistant_url: ""
 # the Casdoor web UI (Groups page) before Caddy's forward_auth ACLs let them
 # through. This is what satisfies the default-deny requirement.
 auth__org: csos
-auth__org_display_name: CSOS
+auth__org_display_name: "ČO | STREAMING"
 auth__groups:
   - { name: admin, display_name: Admin }
   - { name: production, display_name: Production }
@@ -53,7 +53,7 @@ auth__applications:
     display_name: "{{ auth__org_display_name }}"
     redirect_uri: "https://{{ web_proxy__domain }}/_auth/callback"
   - name: grafana
-    display_name: "{{ auth__org_display_name }} Grafana"
+    display_name: "{{ auth__org_display_name }} – Grafana"
     redirect_uri: "https://{{ web_proxy__domain }}/grafana/login/generic_oauth"
 
 # Login page branding, applied at the organization level so it covers every
