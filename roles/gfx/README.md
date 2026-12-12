@@ -5,7 +5,7 @@ Deploys orienteering-tv-graphics Flask control app and co-stream-gfx Go SSE prox
 ## Prerequisites
 
 1. **DNS**: Create an A record for `gfx.csos.josefkolar.cz` pointing to the VM's IP
-2. **SSO**: users must be in the `admin` or `gfx` Casdoor group to reach the control panel — an admin assigns this via the Casdoor Groups page (see `roles/auth/README.md`); no per-role credentials to manage anymore
+2. **Legacy, not deployed**: superseded by csc's own gfx SPA. Its Caddy vhost is commented out in `roles/web_proxy/templates/Caddyfile.j2`; re-enabling it needs an access gate there (the old `gfx` Casdoor group no longer exists)
 3. **Source repos**: Ensure `orienteering-tv-graphics/` and `co-stream-gfx/` are checked out alongside `co-ansible/`
 
 ## Deploy
@@ -20,7 +20,7 @@ ansible-playbook -i inventory/csos.yml playbooks/setup.yml --tags gfx,web_proxy 
 
 Nuxt frontend (GitHub Pages): https://thejoeejoee.github.io/co-stream-gfx/?sse=https://gfx.csos.josefkolar.cz/_sse/default
 
-Flask control panel: https://gfx.csos.josefkolar.cz/ (SSO required, `admin` or `gfx` group)
+Flask control panel: https://gfx.csos.josefkolar.cz/ (legacy, vhost disabled)
 
 ## Post-deploy
 

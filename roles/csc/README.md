@@ -182,8 +182,8 @@ build them natively.
 
 | Surface                             | Auth                                                              |
 | ----------------------------------- | ----------------------------------------------------------------- |
-| `csc.HOST/*` (admin static)         | SSO: Casdoor group `admin` or `gfx` (`require_csc_group`)         |
-| `csc.HOST/api/*` (API)              | SSO: same gate as admin (session cookie on `auth__cookie_domain`) |
+| `csc.HOST/*` (admin static)         | SSO login, any org member (`require_login`); csc shows only granted events |
+| `csc.HOST/api/*` (API)              | SSO login + csc's own per-event authorization (ADR-056)           |
 | `csc.HOST/api/gfx/stream/*` (SSE)   | none — public per ADR-012 (slot slug is the obscurity token)      |
 | `csc.HOST/api/gfx-assets/*`         | none — public assets (ADR-046 heightmap PNGs)                     |
 | `csc.HOST/api/gps-seuranta/*/map.jpg` | none — public raster proxy                                      |
@@ -197,7 +197,13 @@ than an auth error. The API already returns these routes with
 `Access-Control-Allow-Origin: *`. The gps-seuranta carve-out is scoped to
 `map.jpg` specifically — the rest of that namespace has admin-only POST routes.
 
-The API itself runs with `CSC_PROXY_AUTH_ENABLED=false` — every request that gets past Caddy is treated as the built-in dev admin user. Caddy is the sole gatekeeper. The API's own role mapping (`api/app/core/security.py`) can't be switched on yet: it reads `X-Forwarded-Groups` (which casdoor-forward-auth does send) but looks for a bare `admins` group, while Casdoor's groups are `co-streaming/admin`, `co-streaming/gfx`.
+The API runs with `CSC_PROXY_AUTH_ENABLED=true` (co-stream-control ADR-056). Caddy only checks that the caller is signed in and passes the identity on as `X-Forwarded-User` / `X-Forwarded-Email` / `X-Forwarded-Groups`; the vhost first strips any client-supplied copy of those headers. csc then authorizes per event:
+
+- members of the Casdoor group `CSC_AUTH_ADMIN_GROUP` (`{{ auth__org }}/admin`) are superadmins,
+- everyone else gets viewer / operator / manager on an event category or a single event, keyed by e-mail, managed on the admin's **Access** page (`/access`) and the event's **Setup → Access** tab,
+- a signed-in person with no grant sees an empty event list with a "no access" note.
+
+Access changes in csc apply on the next request; there is no Casdoor group to add people to and no need to sign out and in again.
 
 FastAPI is started with `uvicorn --root-path /api` so absolute URLs it generates (openapi.json, Swagger UI, pagination Location headers) include the prefix and stay correct end-to-end. Caddy strips `/api` before proxying so FastAPI's route table stays at its native paths (`/health`, `/events`, ...).
 

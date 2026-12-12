@@ -25,7 +25,6 @@ auth__groups:
   - { name: admin, display_name: Admin }
   - { name: production, display_name: Production }
   - { name: demo, display_name: Demo }
-  - { name: gfx, display_name: Gfx }
 
 # Identity providers. Manual (password) account creation and login are
 # disabled on every application below — these OAuth providers are the only

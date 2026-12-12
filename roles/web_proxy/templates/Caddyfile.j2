@@ -32,10 +32,18 @@
     import require_group {{ auth__org }}/admin,{{ auth__org }}/production
 }
 
-# csc admin SPA + API (the operator console). Everything the gfx overlay
-# needs (the overlay itself, the slot SSE bus, its assets) stays public.
-(require_csc_group) {
-    import require_group {{ auth__org }}/admin,{{ auth__org }}/gfx
+# csc admin SPA + API: any signed-in member of the organization gets
+# through, deliberately with no group — csc decides itself who sees which
+# event (per-category / per-event grants, co-stream-control ADR-056), and a
+# person with no grant gets an empty list and a "no access" page from it.
+# Everything the gfx overlay needs (the overlay itself, the slot SSE bus,
+# its assets) stays public.
+(require_login) {
+    forward_auth localhost:{{ auth__forward_auth_port | default(9999) }} {
+        uri /_auth/auth
+        header_up X-Forwarded-Uri {http.request.orig_uri}
+        copy_headers X-Forwarded-User X-Forwarded-Email X-Forwarded-Groups
+    }
 }
 
 http://localhost:2019 {
@@ -177,6 +185,13 @@ csc.{{ web_proxy__domain }} {
 {% if web_proxy__disable_tls | default(false) %}
     tls internal
 {% endif %}
+    # The csc API trusts these as the signed-in identity (ADR-056). Drop any
+    # copy the client sent, before forward_auth sets the real ones — the
+    # public routes below never go through forward_auth at all.
+    request_header -X-Forwarded-User
+    request_header -X-Forwarded-Email
+    request_header -X-Forwarded-Groups
+
     handle /api/gfx/stream/* {
         # Public SSE (ADR-012): slot bus, no auth, no proxy buffering.
         # Strip /api so FastAPI matches its native route /gfx/stream/{slug}.
@@ -203,16 +218,17 @@ csc.{{ web_proxy__domain }} {
     }
 
     handle /api/* {
-        # API proxy: SSO gate, strip /api, forward to api container.
+        # API proxy: SSO login, strip /api, forward to api container (which
+        # authorizes per event itself).
         # FastAPI is started with --root-path /api so absolute URLs it
         # generates (openapi.json, redirects, pagination) include the prefix.
-        import require_csc_group
+        import require_login
         uri strip_prefix /api
         reverse_proxy localhost:{{ csc__api_port }}
     }
     handle {
         # Admin SPA static bundle, SPA fallback for client-side routes.
-        import require_csc_group
+        import require_login
         root * {{ csc__admin_dist }}
         try_files {path} /index.html
         file_server
