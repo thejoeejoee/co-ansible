@@ -46,7 +46,7 @@
             token_url: "https://{{ auth__domain }}/api/login/oauth/access_token"
             api_url: "https://{{ auth__domain }}/api/userinfo"
             scopes: "openid profile email"
-            role_attribute_path: "contains(groups[*], '{{ auth__org }}/admin') && 'GrafanaAdmin' || contains(groups[*], '{{ auth__org }}/production') && 'Viewer' || 'none'"
+            role_attribute_path: "contains(groups[*], '{{ auth__org }}/admin') && 'GrafanaAdmin' || contains(groups[*], '{{ auth__org }}/telemetry') && 'Viewer' || 'none'"
             role_attribute_strict: true
             auto_login: true
             allow_sign_up: true

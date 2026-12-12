@@ -23,8 +23,9 @@ auth__org: co-streaming
 auth__org_display_name: "ČO | STREAMING"
 auth__groups:
   - { name: admin, display_name: Admin }
-  - { name: production, display_name: Production }
-  - { name: demo, display_name: Demo }
+  # HLS / WebRTC playback, Prometheus, Grafana (Viewer). `admin` gets all of
+  # it too, plus Grafana Admin and csc superadmin.
+  - { name: telemetry, display_name: Telemetry }
 
 # Identity providers. Manual (password) account creation and login are
 # disabled on every application below — these OAuth providers are the only
