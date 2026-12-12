@@ -45,12 +45,18 @@ auth__providers:
 # tasks/reconcile.yml.
 auth__applications:
   - name: forward-auth
+    display_name: "{{ auth__org_display_name }}"
     redirect_uri: "https://{{ web_proxy__domain }}/_auth/callback"
   - name: grafana
+    display_name: "{{ auth__org_display_name }} Grafana"
     redirect_uri: "https://{{ web_proxy__domain }}/grafana/login/generic_oauth"
 
 # Login page branding, applied at the organization level so it covers every
-# application's sign-in page uniformly.
+# application's sign-in page uniformly. The logo files live in files/ and are
+# served publicly by Caddy from auth__domain (see web_proxy's Caddyfile).
+# files/logo-120.png is the 120x120 variant for the Google OAuth consent screen.
+auth__logo_url: "https://{{ auth__domain }}/csos-assets/logo.svg"
+auth__favicon_url: "https://{{ auth__domain }}/csos-assets/favicon.png"
 auth__theme:
   color_primary: "#FF7A00"
   border_radius: 4

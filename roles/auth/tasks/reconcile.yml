@@ -56,6 +56,8 @@
       name: "{{ auth__org }}"
       displayName: "{{ auth__org_display_name }}"
       websiteUrl: "https://{{ web_proxy__domain }}"
+      logo: "{{ auth__logo_url }}"
+      favicon: "{{ auth__favicon_url }}"
       passwordType: bcrypt
       defaultTokenFormat: JWT
       enableSoftDeletion: false
@@ -180,6 +182,7 @@
     _ensure_update_path: "/api/update-application?id=admin/{{ item.name }}"
     _ensure_update_columns:
       - displayName
+      - logo
       - organization
       - cert
       - enablePassword
@@ -193,7 +196,8 @@
     _ensure_body:
       owner: admin
       name: "{{ item.name }}"
-      displayName: "{{ item.name }}"
+      displayName: "{{ item.display_name | default(item.name) }}"
+      logo: "{{ auth__logo_url }}"
       organization: "{{ auth__org }}"
       cert: "cert-{{ auth__org }}"
       enablePassword: false

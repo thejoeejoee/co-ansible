@@ -11,6 +11,15 @@
     mode: '0777'
   become: true
 
+- name: Publish branding assets (logo, favicon) for Caddy to serve
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ auth__home_dir }}/assets/"
+    mode: '0644'
+    directory_mode: '0755'
+  loop: [logo.svg, logo.png, logo-120.png, favicon.png]
+  become: true
+
 - name: Render Casdoor environment (initial admin password)
   ansible.builtin.template:
     src: casdoor.env.j2

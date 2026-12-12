@@ -44,6 +44,8 @@ Casdoor ships a floating "AI Assistant" button that opens an iframe to an extern
 
 `auth__theme` (color_primary, border_radius) is applied to the `{{ auth__org }}` organization's `themeData` with `isEnabled: true`. Casdoor resolves theme as application-level override → organization-level → global default (`web/src/Setting.js:getThemeData`), so setting it once at the organization level covers every application's login page uniformly.
 
+The logo (`files/logo.svg`, an orienteering control flag with a play button) and favicon are copied to `{{ auth__home_dir }}/assets/` and served publicly by Caddy at `https://{{ auth__domain }}/csos-assets/`. `reconcile.yml` points the organization's `logo`/`favicon` and each application's `logo` at them (`auth__logo_url`, `auth__favicon_url`). `files/logo-120.png` is the 120×120 version for the Google OAuth consent screen. Uploading it there triggers Google's brand verification, which needs the privacy policy and terms links (thejoeejoee/co-stream-control#145).
+
 ## Does Casdoor send email?
 
 Yes — via a `Provider` of category `Email` (SMTP), used for signup email verification, forgot-password codes, and invitation/notification emails. **None is configured here.** Since password-based signup is disabled, the email-verification and forgot-password flows aren't reachable anyway; Google/GitHub already verify the user's email themselves. If a future feature needs Casdoor-sent email (e.g. admin notifications when a new zero-group user signs up), add an `auth__providers` entry with `category: Email` and real SMTP credentials — `tasks/reconcile.yml`'s provider loop only assumes `category: OAuth` today and would need a small adjustment to branch on provider category.

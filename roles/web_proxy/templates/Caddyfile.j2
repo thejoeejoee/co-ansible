@@ -46,7 +46,16 @@ auth.{{ web_proxy__domain }} {
 {% if web_proxy__disable_tls | default(false) %}
     tls internal
 {% endif %}
-    reverse_proxy localhost:{{ auth__casdoor_port | default(8000) }}
+    # Branding assets (logo, favicon) referenced by Casdoor's login page and
+    # usable as the Google OAuth consent-screen logo. Public on purpose.
+    handle_path /csos-assets/* {
+        root * {{ auth__home_dir | default('/opt/auth') }}/assets
+        file_server
+    }
+
+    handle {
+        reverse_proxy localhost:{{ auth__casdoor_port | default(8000) }}
+    }
 }
 
 {{ web_proxy__domain }} {
