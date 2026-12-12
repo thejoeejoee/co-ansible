@@ -197,7 +197,7 @@ than an auth error. The API already returns these routes with
 `Access-Control-Allow-Origin: *`. The gps-seuranta carve-out is scoped to
 `map.jpg` specifically — the rest of that namespace has admin-only POST routes.
 
-The API itself runs with `CSC_PROXY_AUTH_ENABLED=false` — every request that gets past Caddy is treated as the built-in dev admin user. Caddy is the sole gatekeeper. The API's own role mapping (`api/app/core/security.py`) can't be switched on yet: it reads `X-Forwarded-Groups` (which casdoor-forward-auth does send) but looks for a bare `admins` group, while Casdoor's groups are `csos/admin`, `csos/gfx`.
+The API itself runs with `CSC_PROXY_AUTH_ENABLED=false` — every request that gets past Caddy is treated as the built-in dev admin user. Caddy is the sole gatekeeper. The API's own role mapping (`api/app/core/security.py`) can't be switched on yet: it reads `X-Forwarded-Groups` (which casdoor-forward-auth does send) but looks for a bare `admins` group, while Casdoor's groups are `co-streaming/admin`, `co-streaming/gfx`.
 
 FastAPI is started with `uvicorn --root-path /api` so absolute URLs it generates (openapi.json, Swagger UI, pagination Location headers) include the prefix and stay correct end-to-end. Caddy strips `/api` before proxying so FastAPI's route table stays at its native paths (`/health`, `/events`, ...).
 

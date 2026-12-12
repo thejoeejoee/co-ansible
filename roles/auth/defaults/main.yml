@@ -19,7 +19,7 @@ auth__ai_assistant_url: ""
 # organization with zero groups — an admin must add them to one of these via
 # the Casdoor web UI (Groups page) before Caddy's forward_auth ACLs let them
 # through. This is what satisfies the default-deny requirement.
-auth__org: csos
+auth__org: co-streaming
 auth__org_display_name: "ČO | STREAMING"
 auth__groups:
   - { name: admin, display_name: Admin }
