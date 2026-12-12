@@ -12,7 +12,7 @@ Password-based account creation and login are disabled on every application — 
 
 This is enforced server-side, not just hidden in the UI: Casdoor 4.x rejects every password login on these applications, whatever `signinMethod` the client claims (verified with direct `/api/login` calls). See the comment above the "Ensure OIDC applications" task in `tasks/reconcile.yml` for why `signinMethods` is a single placeholder entry. (Casdoor 3.159.0, used before, only checked this when the request said `signinMethod: "Password"`.)
 
-To add a provider (e.g. GitHub), add its OAuth app credentials to inventory and add an entry to `auth__providers` — `tasks/reconcile.yml` picks it up on the next deploy, no bootstrap script changes needed.
+Providers are optional per deployment: a provider whose `client_id` is empty or unset (e.g. no `auth__github_client_id` in inventory) is detached from every application, so its button disappears from the login page and Casdoor rejects sign-ins through it. Setting the client ID later re-attaches it on the next deploy. The role fails if no provider is enabled, since password login is off. To add a new provider type, add an entry to `auth__providers` plus its credentials in inventory.
 
 ## How default-deny works
 

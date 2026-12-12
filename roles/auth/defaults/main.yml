@@ -29,16 +29,21 @@ auth__groups:
 
 # Identity providers. Manual (password) account creation and login are
 # disabled on every application below — these OAuth providers are the only
-# way in. Each entry's client_id/client_secret must come from inventory.
+# way in. Each entry's client_id/client_secret come from inventory.
+#
+# A provider whose client_id is empty or unset is disabled: it is detached
+# from every application, so its button disappears from the login page and
+# Casdoor rejects sign-ins through it. At least one must stay enabled.
+# GitHub is optional; leave auth__github_client_id unset to turn it off.
 auth__providers:
   - name: google
     type: Google
-    client_id: "{{ auth__google_client_id }}"
-    client_secret: "{{ auth__google_client_secret }}"
+    client_id: "{{ auth__google_client_id | default('') }}"
+    client_secret: "{{ auth__google_client_secret | default('') }}"
   - name: github
     type: GitHub
-    client_id: "{{ auth__github_client_id }}"
-    client_secret: "{{ auth__github_client_secret }}"
+    client_id: "{{ auth__github_client_id | default('') }}"
+    client_secret: "{{ auth__github_client_secret | default('') }}"
 
 # OIDC applications. Every provider in auth__providers above is attached to
 # each of these with signupGroup left empty (default-deny) — see

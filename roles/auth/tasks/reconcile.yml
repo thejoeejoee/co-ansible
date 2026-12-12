@@ -107,6 +107,20 @@
   loop_control:
     label: "{{ item.name }}"
 
+- name: Select enabled identity providers (non-empty client_id)
+  ansible.builtin.set_fact:
+    _auth_enabled_providers: "{{ auth__providers | selectattr('client_id') | list }}"
+  no_log: true
+
+- name: Fail when no identity provider is enabled
+  ansible.builtin.assert:
+    that: _auth_enabled_providers | length > 0
+    fail_msg: >-
+      No identity provider has a client ID (auth__google_client_id,
+      auth__github_client_id). Password login is disabled, so nobody could
+      sign in.
+    success_msg: "Enabled providers: {{ _auth_enabled_providers | map(attribute='name') | join(', ') }}"
+
 - name: Ensure identity providers exist and match config
   ansible.builtin.include_tasks: _ensure_object.yml
   vars:
@@ -121,7 +135,7 @@
       type: "{{ item.type }}"
       clientId: "{{ item.client_id }}"
       clientSecret: "{{ item.client_secret }}"
-  loop: "{{ auth__providers }}"
+  loop: "{{ _auth_enabled_providers }}"
   loop_control:
     label: "{{ item.name }}"
   no_log: true
@@ -141,7 +155,7 @@
         'signupGroup': '',
         'rule': 'None',
       }] }}
-  loop: "{{ auth__providers }}"
+  loop: "{{ _auth_enabled_providers }}"
   loop_control:
     label: "{{ item.name }}"
 

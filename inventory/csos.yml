@@ -12,5 +12,6 @@ csos:
     # Vault (csos.enc) must define:
     #   auth__domain, auth__cookie_domain, auth__admin_pass,
     #   auth__forward_auth_cookie_secret (>= 32 chars),
-    #   auth__{google,github}_client_{id,secret}   - SSO (roles/auth)
+    #   auth__google_client_{id,secret}            - SSO (roles/auth)
+    #   auth__github_client_{id,secret}            - optional; unset = GitHub login off
     #   credentials.csc_db:  { user, pass, name }       - native PostgreSQL role
