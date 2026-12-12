@@ -1,0 +1,107 @@
+{% set page_title = 'Ochrana osobních údajů / Privacy policy' %}
+{% include 'site/_head.html.j2' %}
+<h1>Zásady ochrany osobních údajů</h1>
+<p class="muted">Platné od {{ web_proxy__site_updated }}</p>
+
+<h2>Kdo údaje zpracovává</h2>
+<p>
+    Správcem je {{ web_proxy__operator_name }}, kontakt:
+    <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.
+    Týká se to služby na {{ web_proxy__domain }} a jejích subdoménách.
+</p>
+
+<h2>Jaké údaje a proč</h2>
+<ul>
+    <li><strong>Údaje z přihlášení přes Google nebo GitHub:</strong> jméno, e-mail, identifikátor účtu a profilový obrázek. Slouží k vytvoření vašeho účtu.</li>
+    <li><strong>Oprávnění:</strong> skupiny, do kterých vás přiřadil administrátor. Určují, ke kterým nástrojům máte přístup.</li>
+    <li><strong>Údaje o přihlášení:</strong> čas a IP adresa posledního přihlášení. Slouží k zabezpečení služby.</li>
+    <li><strong>Monitoring (Grafana):</strong> jméno a e-mail, pokud se do Grafany přihlásíte.</li>
+</ul>
+<p>
+    Údaje zpracováváme na základě oprávněného zájmu (čl. 6 odst. 1 písm. f) GDPR), abychom
+    přístup k produkčním nástrojům mohli omezit jen na schválené členy týmu. Nepoužíváme je
+    k marketingu ani k profilování a neprodáváme je.
+</p>
+
+<h2>Cookies</h2>
+<p>
+    Používáme jen technicky nezbytné cookies: přihlašovací relaci na
+    <code>{{ auth__cookie_domain | default(web_proxy__domain) }}</code> (platnost
+    {{ auth__forward_auth_session_ttl | default('24h') }}), relaci přihlašovací služby a relaci Grafany.
+    Analytické ani reklamní cookies nepoužíváme.
+</p>
+
+<h2>Komu údaje předáváme</h2>
+<p>
+    Nikomu dalšímu. Při přihlášení si vyměňujeme údaje s Googlem nebo GitHubem, podle toho,
+    kterou službu si vyberete. Jak s údaji nakládají oni, upravují jejich vlastní zásady.
+</p>
+
+<h2>Jak dlouho</h2>
+<p>
+    Účet uchováváme, dokud potřebujete přístup, nebo dokud nepožádáte o jeho smazání.
+    Relační cookies vyprší samy.
+</p>
+
+<h2>Vaše práva</h2>
+<p>
+    Máte právo na přístup k údajům, jejich opravu a výmaz, na omezení zpracování a na námitku
+    proti němu. Stačí napsat na <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.
+    Stížnost můžete podat u Úřadu pro ochranu osobních údajů (<a href="https://uoou.gov.cz/">uoou.gov.cz</a>).
+</p>
+
+<hr>
+
+<div lang="en">
+<h1>Privacy policy</h1>
+<p class="muted">Effective from {{ web_proxy__site_updated }}</p>
+
+<h2>Who processes your data</h2>
+<p>
+    The controller is {{ web_proxy__operator_name }}, contact:
+    <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.
+    This covers the service at {{ web_proxy__domain }} and its subdomains.
+</p>
+
+<h2>What we process and why</h2>
+<ul>
+    <li><strong>Sign-in data from Google or GitHub:</strong> name, e-mail address, account identifier and profile picture, to create your account.</li>
+    <li><strong>Permissions:</strong> the groups an administrator has added you to, which decide which tools you can open.</li>
+    <li><strong>Sign-in records:</strong> time and IP address of your last sign-in, to keep the service secure.</li>
+    <li><strong>Monitoring (Grafana):</strong> name and e-mail address, if you sign in to Grafana.</li>
+</ul>
+<p>
+    The legal basis is legitimate interest (Art. 6(1)(f) GDPR): limiting access to the
+    production tools to approved team members. We don't use the data for marketing or
+    profiling, and we don't sell it.
+</p>
+
+<h2>Cookies</h2>
+<p>
+    Only strictly necessary cookies: the sign-in session on
+    <code>{{ auth__cookie_domain | default(web_proxy__domain) }}</code> (valid for
+    {{ auth__forward_auth_session_ttl | default('24h') }}), the sign-in service's own session and Grafana's session.
+    No analytics or advertising cookies.
+</p>
+
+<h2>Who we share it with</h2>
+<p>
+    Nobody else. Signing in exchanges data with Google or GitHub, whichever you choose. Their
+    own privacy policies govern what they do with it.
+</p>
+
+<h2>How long we keep it</h2>
+<p>
+    Your account is kept while you need access, or until you ask us to delete it. Session
+    cookies expire on their own.
+</p>
+
+<h2>Your rights</h2>
+<p>
+    You have the right to access, correct and erase your data, to restrict its processing and
+    to object to it. Write to <a href="mailto:{{ web_proxy__contact_email }}">{{ web_proxy__contact_email }}</a>.
+    You can also complain to the Czech data protection authority
+    (<a href="https://uoou.gov.cz/en/">uoou.gov.cz</a>).
+</p>
+</div>
+{% include 'site/_foot.html.j2' %}

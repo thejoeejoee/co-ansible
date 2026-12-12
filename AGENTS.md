@@ -17,6 +17,7 @@ co-ansible/
 │   └── orb.yaml              # Local dev (OrbStack VM, non-root)
 ├── roles/
 │   ├── base/                 # apt, ffmpeg, Docker (via geerlingguy.docker)
+│   ├── auth/                 # Casdoor (OIDC) + casdoor-forward-auth (Caddy forward_auth gateway)
 │   ├── stream_proxy/         # mediamtx binary + systemd + UFW + config
 │   ├── web_proxy/            # Caddy (via caddy_ansible) + Caddyfile + UFW
 │   │                         # Templates ALSO carry the csc.HOST + gfx.csc.HOST sites
@@ -27,7 +28,7 @@ co-ansible/
 │   │                         # DISABLED in playbook; superseded by csc's gfx SPA.
 │   └── ta/                   # Tally Arbiter via Docker Compose (DISABLED in playbook)
 ├── requirements.yml          # Galaxy roles + collections
-├── pyproject.toml / uv.lock  # Control-node toolchain (ansible, passlib, bcrypt<5) via uv
+├── pyproject.toml / uv.lock  # Control-node toolchain (ansible) via uv
 └── csos.enc                  # Ansible Vault encrypted secrets
 ```
 
@@ -40,6 +41,8 @@ co-ansible/
 | Add monitoring targets | `roles/telemetry/tasks/main.yml` | `prometheus_scrape_configs` inline |
 | Grafana dashboards | `roles/telemetry/tasks/main.yml` | `grafana_dashboards` list with dashboard IDs |
 | Secrets/passwords | `inventory/*.yml` or `csos.enc` | Per-inventory vars, vault for prod |
+| Public home / privacy / terms pages | `roles/web_proxy/templates/site/*.html.j2` | Static, served by Caddy on the main domain; Google requires them to publish the OAuth app. Operator name + contact from `web_proxy__operator_name` / `web_proxy__contact_email` |
+| SSO / group ACLs | `roles/auth/` + `require_group` snippet in `roles/web_proxy/templates/Caddyfile.j2` | Casdoor groups (`{{ auth__org }}/admin` etc.); new users get none by default |
 | csc container / env / compose | `roles/csc/templates/{api.env,docker-compose.yml}.j2` | Prod compose stack for co-stream-control |
 | csc frontend build knobs | `roles/csc/tasks/build_{admin,gfx}_{local,remote}.yml` | Local = pnpm in the checkout; remote = node throwaway containers |
 | Where admin/gfx get built | `roles/csc/defaults/main.yml` → `csc__build_remote` | Control node by default; `--tags csc,remote_build` flips it |
@@ -80,11 +83,12 @@ co-ansible/
 
 ## ROLE EXECUTION ORDER
 
-`base` → `stream_proxy` / `telemetry` / `csc` (parallel via `strategy: free`) → `web_proxy`
+`base` → `auth` → `stream_proxy` / `telemetry` / `csc` (parallel via `strategy: free`) → `web_proxy`
 
-- `base` installs Docker (needed by `ta`, `csc`)
-- `web_proxy` reverse-proxies to mediamtx (8888/8889), Prometheus (9090), Grafana (3000), and `csc` (127.0.0.1:8100 for api, static bundles for admin + gfx)
-- `telemetry` scrapes mediamtx (9998) and Caddy (2019) metrics
+- `base` installs Docker (needed by `ta`, `csc`, `auth`)
+- `auth` deploys Casdoor + casdoor-forward-auth and bootstraps/reconciles the org/groups/applications; `telemetry` (Grafana OIDC) and `web_proxy` (Caddyfile ACLs) both consume its output, so it must run before them
+- `web_proxy` reverse-proxies to mediamtx (8888/8889), Prometheus (9090), Grafana (3000), Casdoor (8000), casdoor-forward-auth (9999), and `csc` (127.0.0.1:8100 for api, static bundles for admin + gfx)
+- `telemetry` scrapes mediamtx (9998) and Caddy (2019) metrics; Grafana itself logs in via Casdoor OIDC
 - `csc` installs PostgreSQL 16 natively, deploys the FastAPI container, builds admin + gfx as static SPAs (on the control node by default), and (optionally) runs the ADR-044 DMR 5G tile stack (`otd` + `dmr5g-mirror`)
 
 ## COMMANDS
@@ -127,4 +131,12 @@ uv run ansible-galaxy install -r requirements.yml
 - **admin/gfx build on the control node by default** (`csc__build_remote: "{{ 'remote_build' in ansible_run_tags }}"`). `pnpm --filter ./<app> build` runs in `csc__source_dir` — the *actual* checkout, so `.output/` there gets overwritten and gfx is baked against the deploy target's domain. Only `.output/public/` is rsynced over (`--delete`). Docker images are deliberately outside this switch: they're linux/amd64 and cross-building them on an arm64 laptop is slower than the VM building natively.
 - **DMR 5G stack default-on**: `csc__dmr5g_enabled: true`. Adds ~1–2 GB of tiles per Czech event over time on the shared `otd_tiles` volume. Set to `false` in inventory for deployments that don't handle Czech events — the api cascades to Copernicus GLO-30 with no config change on the api side.
 - **README is stale in one spot** — references `playbooks/templates/` which no longer exists (moved to `roles/stream_proxy/templates/`).
-- **Caddy basic-auth hashing runs on the control node**: `password_hash('blowfish')` in `Caddyfile.j2` needs `passlib` + `bcrypt<5` in ansible's Python (`pyproject.toml`; run via `uv run`). Python 3.13+ has no stdlib `crypt`; bcrypt 5 breaks passlib 1.7.4's load-time self-test ("password cannot be longer than 72 bytes"). `web_proxy` preflight-checks this on localhost.
+- **Casdoor's `app-built-in` client secret is publicly readable** via unauthenticated `GET /api/get-application?id=admin/app-built-in` (Casdoor's own design — the app exists so anyone can look up its OIDC metadata). `roles/auth/tasks/reconcile.yml` deliberately authenticates with a `built-in/admin` session cookie instead, never with that client secret.
+- **Casdoor 4.x has no default `built-in/admin` password.** Without `initAdminPassword` it stays empty and whoever opens the welcome page first sets it. The role passes `auth__admin_pass` as `initAdminPassword` via `/opt/auth/casdoor.env` (0600), read only when the database is created — changing `auth__admin_pass` later needs the same change in the Casdoor UI, or reconcile can't log in.
+- **Casdoor `groups` claim is namespaced `{{ auth__org }}/<name>`**, not bare group names — Caddyfile ACLs and Grafana's `role_attribute_path` must match on the prefixed form.
+- **Never `import require_group` without a group argument** — casdoor-forward-auth treats an empty `groups=` as "any signed-in user", and Google/GitHub sign-up is open to everyone.
+- **casdoor-forward-auth uses two Casdoor URLs**: `CASDOOR_ENDPOINT` (public `auth__domain`, for the browser) and `CASDOOR_INTERNAL_ENDPOINT` (`http://casdoor:8000`, for token exchange/JWKS). See `roles/auth/README.md`.
+- **csc is behind SSO except what the gfx overlay needs**: `gfx.csc.HOST`, `/api/gfx/stream/*`, `/api/gfx-assets/*` and `/api/gps-seuranta/*/map.jpg` stay public (the overlay is loaded by OBS/vMix with no session). Any new endpoint the overlay fetches needs its own public carve-out in `Caddyfile.j2`.
+- **csc authorizes itself (co-stream-control ADR-056)**: Caddy's `require_login` on the csc vhost lets any signed-in org member through on purpose — no `groups=` — and csc decides per event from its own grants. The vhost strips client-supplied `X-Forwarded-User/Email/Groups` first, because the API trusts them. Don't reuse `require_login` for anything that doesn't authorize on its own; use `require_group`.
+- **`roles/auth/tasks/reconcile.yml` runs on every deploy, not just the first** — `defaults/main.yml`'s `auth__groups`/`auth__providers`/`auth__applications` are the declarative source of truth; editing them and redeploying is enough to change Casdoor's state (see `roles/auth/README.md`).
+- **Password login is off on every application, enforced server-side** (Casdoor ≥ 4.x checks it on every password login, whatever `signinMethod` the client sends — 3.159.0 didn't). `reconcile.yml` sets `signinMethods` to a single placeholder entry: not empty (an empty list auto-enables Face ID), and not `Password` with a "Hide password" rule (that only hides the form).

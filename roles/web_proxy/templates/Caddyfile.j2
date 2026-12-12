@@ -4,23 +4,88 @@
     }
 }
 
+# Reusable SSO gate: forward_auth to casdoor-forward-auth, which lets the
+# caller through only when they are in at least one of the Casdoor groups
+# passed (comma-separated) as the first snippet argument. Signed-out page
+# loads are redirected to the login, other signed-out requests get 401, and
+# signed-in users outside those groups get 403. Casdoor groups are namespaced
+# "{{ auth__org }}/<name>"; new users (Google or GitHub) start in none of
+# them until an admin adds them via the Casdoor Groups page — see
+# roles/auth/README.md.
+#
+# Never import this without an argument that names a group: forward-auth
+# treats an empty "groups=" as "any signed-in user", and signing up is open.
+#
+# forward_auth runs at reverse_proxy's place in Caddy's directive order, i.e.
+# after handle_path / uri strip_prefix / try_files have already rewritten the
+# URI. forward-auth builds the post-login "rd" from X-Forwarded-Uri, so send
+# the original request URI, not the rewritten one.
+(require_group) {
+    forward_auth localhost:{{ auth__forward_auth_port | default(9999) }} {
+        uri /_auth/auth?groups={args[0]}
+        header_up X-Forwarded-Uri {http.request.orig_uri}
+        copy_headers X-Forwarded-User X-Forwarded-Email X-Forwarded-Groups
+    }
+}
+
+(require_stream_group) {
+    import require_group {{ auth__org }}/admin,{{ auth__org }}/production
+}
+
+# csc admin SPA + API: any signed-in member of the organization gets
+# through, deliberately with no group — csc decides itself who sees which
+# event (per-project / per-event grants, co-stream-control ADR-056), and a
+# person with no grant gets an empty list and a "no access" page from it.
+# Everything the gfx overlay needs (the overlay itself, the slot SSE bus,
+# its assets) stays public.
+(require_login) {
+    forward_auth localhost:{{ auth__forward_auth_port | default(9999) }} {
+        uri /_auth/auth
+        header_up X-Forwarded-Uri {http.request.orig_uri}
+        copy_headers X-Forwarded-User X-Forwarded-Email X-Forwarded-Groups
+    }
+}
+
 http://localhost:2019 {
     metrics
+}
+
+auth.{{ web_proxy__domain }} {
+{% if web_proxy__disable_tls | default(false) %}
+    tls internal
+{% endif %}
+    # Branding assets (logo, favicon) referenced by Casdoor's login page and
+    # usable as the Google OAuth consent-screen logo. Public on purpose.
+    handle_path /csos-assets/* {
+        root * {{ auth__home_dir | default('/opt/auth') }}/assets
+        file_server
+    }
+
+    handle {
+        reverse_proxy localhost:{{ auth__casdoor_port | default(8000) }}
+    }
 }
 
 {{ web_proxy__domain }} {
 {% if web_proxy__disable_tls | default(false) %}
     tls internal
 {% endif %}
-    @telemetry path /prometheus/* /grafana/* /webrtc/*
 
+    # casdoor-forward-auth login/callback/logout — public (must come first).
+    handle /_auth/* {
+        reverse_proxy localhost:{{ auth__forward_auth_port | default(9999) }}
+    }
+
+    # HLS / WebRTC playback — admin or production group
     handle_path /hls/* {
+        import require_stream_group
         reverse_proxy {
             to localhost:8888
             header_down Location ^/ /hls/
         }
     }
     handle_path /webrtc/* {
+        import require_stream_group
         reverse_proxy {
             to localhost:8889
             header_down Location ^/ /webrtc/
@@ -49,51 +114,23 @@ http://localhost:2019 {
         file_server
     }
 
-    basic_auth @telemetry {
-{% for cred in credentials.telemetry %}
-        {{ cred.user }} {{ cred.pass | password_hash('blowfish', ((cred.user ~ 'caddy') | hash('sha256'))[:22]) }}
-{% endfor %}
-    }
-
-    # handle, do not strip /prometheus
+    # Prometheus — admin only, do not strip /prometheus
     handle /prometheus/* {
+        import require_group {{ auth__org }}/admin
         reverse_proxy localhost:9090
     }
 
-    # handle, strip /grafana
+    # Grafana — native OIDC via Casdoor (see roles/telemetry), no forward_auth
     handle_path /grafana/* {
         reverse_proxy localhost:3000
     }
 
+    # Public site: home page, /privacy, /terms (roles/web_proxy/templates/site).
+    # Google requires all three, publicly reachable, to publish the OAuth app.
     handle {
-        header Content-Type "text/html; charset=utf-8"
-        respond <<HTML
-        <!doctype html>
-        <html lang="en">
-        <head>
-            <meta charset="utf-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>{{ web_proxy__domain }}</title>
-            <style>
-                body { font-family: system-ui, sans-serif; max-width: 480px; margin: 4rem auto; padding: 0 1rem; color: #1a1a1a; }
-                h1 { font-size: 1.4rem; margin-bottom: 2rem; }
-                ul { list-style: none; padding: 0; }
-                li { margin: .5rem 0; }
-                a { color: #0055d4; text-decoration: none; }
-                a:hover { text-decoration: underline; }
-                small { color: #666; }
-            </style>
-        </head>
-        <body>
-            <h1>{{ web_proxy__domain }}</h1>
-            <ul>
-                <li><a href="/grafana/">Grafana</a> <small>— monitoring dashboards</small></li>
-                <li><a href="/prometheus/">Prometheus</a> <small>— metrics</small></li>
-            </ul>
-            <h2 style="font-size:1rem;margin-top:2rem;">OBS Browser Source</h2>
-        </body>
-        </html>
-        HTML
+        root * {{ web_proxy__site_dir }}
+        try_files {path} {path}.html
+        file_server
     }
 }
 
@@ -148,6 +185,13 @@ csc.{{ web_proxy__domain }} {
 {% if web_proxy__disable_tls | default(false) %}
     tls internal
 {% endif %}
+    # The csc API trusts these as the signed-in identity (ADR-056). Drop any
+    # copy the client sent, before forward_auth sets the real ones — the
+    # public routes below never go through forward_auth at all.
+    request_header -X-Forwarded-User
+    request_header -X-Forwarded-Email
+    request_header -X-Forwarded-Groups
+
     handle /api/gfx/stream/* {
         # Public SSE (ADR-012): slot bus, no auth, no proxy buffering.
         # Strip /api so FastAPI matches its native route /gfx/stream/{slug}.
@@ -160,9 +204,9 @@ csc.{{ web_proxy__domain }} {
     }
     # Public assets (ADR-046 heightmaps + the GPS-Seuranta raster proxy).
     # Both are fetched cross-origin by the gfx overlay on gfx.csc.HOST,
-    # which sends no credentials — behind the basic_auth below they 401,
-    # and a 401 carries no Access-Control-Allow-Origin, so the browser
-    # reports it as a CORS failure. FastAPI already returns these with
+    # which sends no credentials — behind the SSO gate below they would get
+    # a 302/401 with no Access-Control-Allow-Origin, which the browser
+    # reports as a CORS failure. FastAPI already returns these with
     # `Access-Control-Allow-Origin: *` (routes/gfx_assets.py,
     # routes/gps_seuranta.py); Caddy just has to stay out of the way.
     # Scoped to map.jpg, not all of /api/gps-seuranta/*, because that
@@ -174,24 +218,17 @@ csc.{{ web_proxy__domain }} {
     }
 
     handle /api/* {
-        # API proxy: strip /api, basic_auth, forward to api container.
+        # API proxy: SSO login, strip /api, forward to api container (which
+        # authorizes per event itself).
         # FastAPI is started with --root-path /api so absolute URLs it
         # generates (openapi.json, redirects, pagination) include the prefix.
+        import require_login
         uri strip_prefix /api
-        basic_auth {
-{% for cred in credentials.csc %}
-            {{ cred.user }} {{ cred.pass | password_hash('blowfish', ((cred.user ~ 'caddy') | hash('sha256'))[:22]) }}
-{% endfor %}
-        }
         reverse_proxy localhost:{{ csc__api_port }}
     }
     handle {
         # Admin SPA static bundle, SPA fallback for client-side routes.
-        basic_auth {
-{% for cred in credentials.csc %}
-            {{ cred.user }} {{ cred.pass | password_hash('blowfish', ((cred.user ~ 'caddy') | hash('sha256'))[:22]) }}
-{% endfor %}
-        }
+        import require_login
         root * {{ csc__admin_dist }}
         try_files {path} /index.html
         file_server

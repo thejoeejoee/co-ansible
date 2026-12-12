@@ -1,0 +1,83 @@
+auth__home_dir: /opt/auth
+auth__casdoor_port: 8000
+auth__forward_auth_port: 9999
+auth__casdoor_image: casbin/casdoor:4.37.0
+auth__forward_auth_image: ghcr.io/casdoor/casdoor-forward-auth:2.3.0
+
+# How long a sign-in lasts. Groups are read at login and frozen in the
+# session cookie for this long — after changing a user's groups in Casdoor
+# they apply once the user opens /_auth/logout and signs in again, or when
+# the session runs out. Keep it well above the length of an event: once it
+# expires, HLS segment requests get a login redirect mid-playback.
+auth__forward_auth_session_ttl: 24h
+
+# Set to "" (default) to hide Casdoor's floating "AI Assistant" widget —
+# it otherwise embeds an iframe to an external casbin.org-hosted service.
+auth__ai_assistant_url: ""
+
+# Casdoor organization + groups. New users (Google or GitHub) land in the
+# organization with zero groups — an admin must add them to one of these via
+# the Casdoor web UI (Groups page) before Caddy's forward_auth ACLs let them
+# through. This is what satisfies the default-deny requirement.
+auth__org: co-streaming
+auth__org_display_name: "ČO | STREAMING"
+auth__groups:
+  - { name: admin, display_name: Admin }
+  - { name: production, display_name: Production }
+  - { name: demo, display_name: Demo }
+
+# Identity providers. Manual (password) account creation and login are
+# disabled on every application below — these OAuth providers are the only
+# way in. Each entry's client_id/client_secret come from inventory.
+#
+# A provider whose client_id is empty or unset is disabled: it is detached
+# from every application, so its button disappears from the login page and
+# Casdoor rejects sign-ins through it. At least one must stay enabled.
+# GitHub is optional; leave auth__github_client_id unset to turn it off.
+auth__providers:
+  - name: google
+    type: Google
+    client_id: "{{ auth__google_client_id | default('') }}"
+    client_secret: "{{ auth__google_client_secret | default('') }}"
+  - name: github
+    type: GitHub
+    client_id: "{{ auth__github_client_id | default('') }}"
+    client_secret: "{{ auth__github_client_secret | default('') }}"
+
+# OIDC applications. Every provider in auth__providers above is attached to
+# each of these with signupGroup left empty (default-deny) — see
+# tasks/reconcile.yml.
+auth__applications:
+  - name: forward-auth
+    display_name: "{{ auth__org_display_name }}"
+    redirect_uri: "https://{{ web_proxy__domain }}/_auth/callback"
+  - name: grafana
+    display_name: "{{ auth__org_display_name }} – Grafana"
+    redirect_uri: "https://{{ web_proxy__domain }}/grafana/login/generic_oauth"
+
+# Login page branding, applied at the organization level so it covers every
+# application's sign-in page uniformly. The logo files live in files/ and are
+# served publicly by Caddy from auth__domain (see web_proxy's Caddyfile).
+# files/logo-120.png is the 120x120 variant for the Google OAuth consent screen.
+auth__logo_url: "https://{{ auth__domain }}/csos-assets/logo.svg"
+auth__favicon_url: "https://{{ auth__domain }}/csos-assets/favicon.png"
+auth__theme:
+  color_primary: "#FF7A00"
+  border_radius: 4
+
+# auth__admin_pass becomes the built-in/admin password when Casdoor creates
+# its database on first start (initAdminPassword). Casdoor reads it only then:
+# changing it later doesn't change the password in Casdoor — change it in the
+# Casdoor UI first, then here. Provide a real value via inventory.
+auth__admin_pass: changeme-in-inventory
+
+auth__provision_test_users: false
+
+# Placeholder client credentials for the very first forward-auth.env render,
+# before tasks/reconcile.yml creates the real Casdoor applications and
+# re-renders with actual values. Logins through forward-auth simply fail
+# against the (not-yet-existing) OIDC client until reconcile completes.
+auth__forward_auth_client_id: pending-bootstrap
+auth__forward_auth_client_secret: pending-bootstrap
+auth__grafana_oidc_client_id: pending-bootstrap
+auth__grafana_oidc_client_secret: pending-bootstrap

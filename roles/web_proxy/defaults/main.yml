@@ -1,0 +1,8 @@
+# Public pages on web_proxy__domain: home page, /privacy, /terms. Google's
+# OAuth consent screen requires all three (on an authorized domain) before
+# the app can be published. Both values are shown on the public pages, so
+# set them per inventory; the role refuses to deploy without them.
+# web_proxy__operator_name: who runs the service (data controller)
+# web_proxy__contact_email: where to ask for access or account removal
+web_proxy__site_dir: /var/www/csos
+web_proxy__site_updated: "2026-12-12"

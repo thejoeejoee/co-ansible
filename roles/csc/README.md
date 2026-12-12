@@ -30,8 +30,8 @@ Deploys [co-stream-control](https://github.com/thejoeejoee/co-stream-control) �
 │    csc.HOST/api/gfx/stream/* → api (SSE, no auth)        │
 │    csc.HOST/api/gfx-assets/* → api (no auth)             │
 │    csc.HOST/api/gps-seuranta/*/map.jpg → api (no auth)   │
-│    csc.HOST/api/*            → api (basic_auth)          │
-│    csc.HOST/*                → admin static (basic_auth) │
+│    csc.HOST/api/*            → api (SSO)                 │
+│    csc.HOST/*                → admin static (SSO)        │
 │    gfx.csc.HOST/*            → gfx static  (no auth)     │
 └──────────────────────────────────────────────────────────┘
 ```
@@ -47,8 +47,6 @@ The `otd` + `dmr5g-mirror` services are gated by `csc__dmr5g_enabled` (default `
 2. **Vault secrets** in `csos.enc`:
    ```yaml
    credentials:
-     csc:                    # basic_auth on csc.HOST (admin static + /api/*)
-       - { user: admin, pass: <secret> }
      csc_db:                 # native PostgreSQL role + database
        user: csc
        pass: <secret>
@@ -184,8 +182,8 @@ build them natively.
 
 | Surface                             | Auth                                                              |
 | ----------------------------------- | ----------------------------------------------------------------- |
-| `csc.HOST/*` (admin static)         | Caddy `basic_auth` via `credentials.csc`                          |
-| `csc.HOST/api/*` (API)              | Caddy `basic_auth` via `credentials.csc` (same realm as admin)    |
+| `csc.HOST/*` (admin static)         | SSO login, any org member (`require_login`); csc shows only granted events |
+| `csc.HOST/api/*` (API)              | SSO login + csc's own per-event authorization (ADR-056)           |
 | `csc.HOST/api/gfx/stream/*` (SSE)   | none — public per ADR-012 (slot slug is the obscurity token)      |
 | `csc.HOST/api/gfx-assets/*`         | none — public assets (ADR-046 heightmap PNGs)                     |
 | `csc.HOST/api/gps-seuranta/*/map.jpg` | none — public raster proxy                                      |
@@ -193,13 +191,19 @@ build them natively.
 
 The three public `/api/*` carve-outs exist because the gfx overlay is served
 from a different origin (`gfx.csc.HOST`) and fetches them cross-origin with no
-credentials. Behind `basic_auth` they return 401, and a 401 carries no
+credentials. Behind the SSO gate they would get a login redirect or 401 with no
 `Access-Control-Allow-Origin`, so the browser reports it as a CORS error rather
 than an auth error. The API already returns these routes with
 `Access-Control-Allow-Origin: *`. The gps-seuranta carve-out is scoped to
 `map.jpg` specifically — the rest of that namespace has admin-only POST routes.
 
-The API itself runs with `CSC_PROXY_AUTH_ENABLED=false` — every request that gets past Caddy is treated as the built-in dev admin user. Caddy is the sole gatekeeper. To upgrade to real role-based auth later, put oauth2-proxy in front of `csc.HOST/api/*` and flip `CSC_PROXY_AUTH_ENABLED=true`.
+The API runs with `CSC_PROXY_AUTH_ENABLED=true` (co-stream-control ADR-056). Caddy only checks that the caller is signed in and passes the identity on as `X-Forwarded-User` / `X-Forwarded-Email` / `X-Forwarded-Groups`; the vhost first strips any client-supplied copy of those headers. csc then authorizes per event:
+
+- members of the Casdoor group `CSC_AUTH_ADMIN_GROUP` (`{{ auth__org }}/admin`) are superadmins,
+- everyone else gets viewer / operator / manager on a project or a single event, keyed by e-mail, managed on the admin's **Access** page (`/access`) and the event's **Setup → Access** tab,
+- a signed-in person with no grant sees an empty event list with a "no access" note.
+
+Access changes in csc apply on the next request; there is no Casdoor group to add people to and no need to sign out and in again.
 
 FastAPI is started with `uvicorn --root-path /api` so absolute URLs it generates (openapi.json, Swagger UI, pagination Location headers) include the prefix and stay correct end-to-end. Caddy strips `/api` before proxying so FastAPI's route table stays at its native paths (`/health`, `/events`, ...).
 
