@@ -29,53 +29,19 @@
   register: _casdoor_login_configured
   no_log: true
 
-# Only reached on the very first deploy, before the password below has ever
-# been rotated away from Casdoor's well-known factory default.
-- name: Log in with Casdoor's default admin password (first run only)
-  ansible.builtin.uri:
-    url: "http://localhost:{{ auth__casdoor_port }}/api/login"
-    method: POST
-    body_format: json
-    body:
-      username: admin
-      password: "123"
-      organization: built-in
-      application: app-built-in
-      autoSignin: false
-      type: login
-    status_code: [200, 400, 401]
-  register: _casdoor_login_default
-  when: _casdoor_login_configured.json.status != "ok"
-  no_log: true
-
-- name: Fail when neither the configured nor the default admin password works
+- name: Fail when the configured admin password doesn't work
   ansible.builtin.assert:
     that:
-      - _casdoor_login_configured.json.status == "ok" or (_casdoor_login_default.json is defined and _casdoor_login_default.json.status == "ok")
-    fail_msg: Could not authenticate to Casdoor as built-in/admin with either the configured or the default password
+      - _casdoor_login_configured.json.status == "ok"
+    fail_msg: >-
+      Could not log in to Casdoor as built-in/admin with auth__admin_pass
+      ({{ _casdoor_login_configured.json.msg | default('') }}). Casdoor sets
+      that password only when it creates its database (initAdminPassword); if
+      it was changed in inventory afterwards, change it in the Casdoor UI too.
 
 - name: Set session cookie
   ansible.builtin.set_fact:
-    _casdoor_cookie: >-
-      {{ _casdoor_login_configured.cookies_string
-         if _casdoor_login_configured.json.status == "ok"
-         else _casdoor_login_default.cookies_string }}
-  no_log: true
-
-- name: Rotate default admin password to the configured value (first run only)
-  ansible.builtin.uri:
-    url: "http://localhost:{{ auth__casdoor_port }}/api/set-password"
-    method: POST
-    headers:
-      Cookie: "{{ _casdoor_cookie }}"
-    body_format: form-urlencoded
-    body:
-      userOwner: built-in
-      userName: admin
-      oldPassword: "123"
-      newPassword: "{{ auth__admin_pass }}"
-    status_code: 200
-  when: _casdoor_login_configured.json.status != "ok"
+    _casdoor_cookie: "{{ _casdoor_login_configured.cookies_string }}"
   no_log: true
 
 - name: Ensure {{ auth__org }} organization exists and matches config
@@ -197,10 +163,9 @@
 #
 # Together with leaving enableSignUp true (needed for OAuth
 # auto-registration) and each provider's canSignUp above, this leaves
-# Google/GitHub as the only way in through the UI. Casdoor 3.159.0 only
-# checks IsPasswordEnabled() when the request says signinMethod "Password",
-# so a hand-made /api/login call without it still authenticates by password —
-# harmless while no csos account has one (see roles/auth/README.md).
+# Google/GitHub as the only way to create or sign in to an account. Casdoor
+# 4.x enforces IsPasswordEnabled() on every password login, whatever
+# signinMethod the client sends (3.159.0 only did for "Password").
 #
 # The update path is scoped to specific columns because Application also
 # carries server-generated clientId/clientSecret that our declarative body

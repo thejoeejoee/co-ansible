@@ -1,7 +1,7 @@
 auth__home_dir: /opt/auth
 auth__casdoor_port: 8000
 auth__forward_auth_port: 9999
-auth__casdoor_image: casbin/casdoor:3.159.0
+auth__casdoor_image: casbin/casdoor:4.37.0
 auth__forward_auth_image: ghcr.io/casdoor/casdoor-forward-auth:2.3.0
 
 # How long a sign-in lasts. Groups are read at login and frozen in the
@@ -55,8 +55,10 @@ auth__theme:
   color_primary: "#FF7A00"
   border_radius: 4
 
-# auth__admin_pass replaces Casdoor's well-known default built-in/admin
-# password ("123") on first bootstrap. Provide a real value via inventory.
+# auth__admin_pass becomes the built-in/admin password when Casdoor creates
+# its database on first start (initAdminPassword). Casdoor reads it only then:
+# changing it later doesn't change the password in Casdoor — change it in the
+# Casdoor UI first, then here. Provide a real value via inventory.
 auth__admin_pass: changeme-in-inventory
 
 auth__provision_test_users: false

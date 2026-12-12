@@ -11,6 +11,14 @@
     mode: '0777'
   become: true
 
+- name: Render Casdoor environment (initial admin password)
+  ansible.builtin.template:
+    src: casdoor.env.j2
+    dest: "{{ auth__home_dir }}/casdoor.env"
+    mode: '0600'
+  become: true
+  no_log: true
+
 - name: Render docker-compose.yml to {{ auth__home_dir }}/docker-compose.yml
   ansible.builtin.template:
     src: docker-compose.yml.j2
